@@ -7,7 +7,7 @@ import java.util.Map;
 
 @RestController
 public class PingController {
-    @GetMapping("/ping")
+    @GetMapping({"/v0/ping", "/ping"})
     public Map<String, String> ping() {
         return Map.of(
           "status", "ok",

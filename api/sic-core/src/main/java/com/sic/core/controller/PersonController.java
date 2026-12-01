@@ -3,6 +3,7 @@ package com.sic.core.controller;
 import com.sic.core.dto.PersonCreateDto;
 import com.sic.core.dto.PersonResponseDto;
 import com.sic.core.service.PersonService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,7 +21,7 @@ public class PersonController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public PersonResponseDto createPerson(@RequestBody PersonCreateDto requestDto) {
+    public PersonResponseDto createPerson(@Valid @RequestBody PersonCreateDto requestDto) {
         return personService.createPerson(requestDto);
     }
 
