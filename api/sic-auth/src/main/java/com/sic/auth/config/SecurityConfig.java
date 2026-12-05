@@ -57,9 +57,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, AuthController.PATH + "/login",
                                 AuthController.PATH + "/refresh", AuthController.PATH + "/logout").permitAll()
                         .requestMatchers(HttpMethod.POST, AuthController.PATH + "/users").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/v1/persons").hasAnyRole("ADMIN", "INQUISITOR")
                         .anyRequest().authenticated())
-                .addFilterBefore(new BearerTokenFilter(accessTokens, sessions), UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(
+                        new BearerTokenFilter(accessTokens, sessions),
+                        UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
 }

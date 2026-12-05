@@ -5,19 +5,19 @@ erDiagram
         varchar email UK
         varchar password "BCrypt hash"
         varchar role "ROLE_ADMIN | ROLE_INQUISITOR | ROLE_SCRIBE"
-        boolean enabled "Для UserDetails.isEnabled()"
-        boolean account_non_locked "Для UserDetails.isAccountNonLocked()"
-        timestamp created_at
+        boolean enabled "UserDetails.isEnabled()"
+        boolean account_non_locked "UserDetails.isAccountNonLocked()"
+        timestamptz created_at
     }
 
     refresh_tokens {
         bigint id PK
         bigint user_id FK
-        varchar token UK "JWT Refresh Token или его хэш"
-        timestamp expires_at
+        varchar token UK "SHA-256 hash of opaque refresh token"
+        timestamptz expires_at
         boolean revoked
-        varchar device_info "User-Agent / IP для управления сессиями"
-        timestamp created_at
+        varchar device_info "Optional User-Agent or client info"
+        timestamptz created_at
     }
 
     inquisitors {
@@ -30,8 +30,8 @@ erDiagram
 
     sins {
         bigint id PK
-        varchar heresy_type
-        varchar severity_level
+        varchar heresy_type UK
+        varchar severity_level "MINOR | MODERATE | SEVERE | CAPITAL"
         text description
     }
 
@@ -39,25 +39,28 @@ erDiagram
         bigint id PK
         varchar first_name
         varchar last_name
+        int age "0..150"
+        boolean baptized
         varchar alias
         varchar origin_place
-        varchar status
+        varchar status "UNDER_INVESTIGATION | IMPRISONED | CONVICTED | ACQUITTED | EXECUTED"
+        varchar verdict
         date registration_date
     }
 
     interrogation_rooms {
         bigint id PK
-        varchar room_number
+        varchar room_number UK
         int dungeon_level
         int capacity
-        varchar status
+        varchar status "AVAILABLE | OCCUPIED | MAINTENANCE"
     }
 
     inventory_items {
         bigint id PK
-        varchar item_name
+        varchar item_name UK
         varchar category
-        varchar condition
+        varchar condition "NEW | GOOD | WORN | DAMAGED | UNUSABLE"
         int quantity
     }
 
@@ -75,8 +78,9 @@ erDiagram
         bigint inquisitor_id FK
         bigint room_id FK
         int session_number
-        timestamp start_time
-        timestamp end_time
+        timestamptz start_time
+        timestamptz end_time
+        varchar methods
         boolean confession_obtained
         varchar verdict
     }
