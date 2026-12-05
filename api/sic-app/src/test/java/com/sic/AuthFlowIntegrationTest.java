@@ -1,14 +1,13 @@
 package com.sic;
 
 import com.sic.auth.domain.Role;
-import com.sic.auth.repository.RefreshTokenRepository;
-import com.sic.auth.repository.UserRepository;
 import com.sic.auth.service.AccountService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
@@ -43,15 +42,11 @@ class AuthFlowIntegrationTest extends AbstractIntegrationTest {
     private AccountService accountService;
 
     @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private RefreshTokenRepository refreshTokenRepository;
+    private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
     void setUp() {
-        refreshTokenRepository.deleteAll();
-        userRepository.deleteAll();
+        cleanDatabase(jdbcTemplate);
 
         accountService.create("grand_admin", "admin@sic.local", ADMIN_PASSWORD, Role.ROLE_ADMIN);
         accountService.create("torquemada", "inquisitor@sic.local", INQUISITOR_PASSWORD, Role.ROLE_INQUISITOR);

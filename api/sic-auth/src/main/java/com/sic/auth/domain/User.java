@@ -1,5 +1,6 @@
 package com.sic.auth.domain;
 
+import com.sic.common.security.AuthenticatedAccount;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -19,7 +20,7 @@ import java.util.List;
 
 @Entity
 @Table(name = "users")
-public class User implements UserDetails {
+public class User implements UserDetails, AuthenticatedAccount {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
