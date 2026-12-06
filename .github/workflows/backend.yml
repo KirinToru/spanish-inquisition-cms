@@ -9,23 +9,11 @@ on:
 
 jobs:
   build:
-    name: Build & Test
+    name: Build, Checkstyle, Test & Doxygen
     runs-on: ubuntu-latest
 
-    services:
-      postgres:
-        image: postgres:15-alpine
-        env:
-          POSTGRES_DB: spanish_inquisition
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: mysecretpassword
-        ports:
-          - 5433:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
+    env:
+      SIC_AUTH_JWT_SECRET: c2ljLWNpLXRlc3Qtand0LXNlY3JldC1rZXktMzJieXRlcyEh
 
     steps:
       - name: Checkout repository
@@ -43,14 +31,33 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x api/gradlew
 
-      - name: Build with Gradle
+      - name: Clean, Checkstyle, Test and Build JAR
         working-directory: api
-        run: ./gradlew build
+        run: ./gradlew clean build --no-daemon
 
       - name: Upload Build Artifact (JAR)
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: api-build-jar
-          path: api/build/libs/*.jar
-          if-no-files-found: ignore
+          path: |
+            api/sic-app/build/libs/*.jar
+            !api/sic-app/build/libs/*-plain.jar
+          if-no-files-found: error
+
+      - name: Install Doxygen
+        run: sudo apt-get update && sudo apt-get install -y doxygen
+
+      - name: Generate and Verify Doxygen Documentation
+        working-directory: docs/tech
+        run: |
+          mkdir -p build
+          doxygen Doxyfile
+
+      - name: Upload Doxygen HTML Artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: doxygen-html
+          path: docs/tech/build/doxygen/html
+          if-no-files-found: error

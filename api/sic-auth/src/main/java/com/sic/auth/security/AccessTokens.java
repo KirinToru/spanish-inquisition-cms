@@ -12,6 +12,11 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
 
+/**
+ * Component responsible for signing and verifying HS256 JWT access tokens bound to session IDs.
+ *
+ * @brief HS256 JWT issuer and parser requiring a Base64 secret of at least 32 decoded bytes.
+ */
 @Component
 public class AccessTokens {
     private static final String ISSUER = "sic-api";
@@ -20,6 +25,13 @@ public class AccessTokens {
     private final JwtParser parser;
     private final long ttlSeconds;
 
+    /**
+     * Initializes the HMAC-SHA256 signing key and JWT parser after validating secret length and TTL.
+     *
+     * @brief Construct AccessTokens from Base64 secret and access token lifetime.
+     * @param secret Base64-encoded secret decoding to at least 32 bytes.
+     * @param ttlSeconds Positive token lifetime in seconds.
+     */
     public AccessTokens(@Value("${sic.auth.jwt-secret}") String secret,
                         @Value("${sic.auth.access-ttl-seconds}") long ttlSeconds) {
         byte[] keyBytes;
@@ -39,6 +51,14 @@ public class AccessTokens {
                 .build();
     }
 
+    /**
+     * Issues a signed HS256 JWT whose subject references a persistent RefreshToken session ID.
+     *
+     * @brief Issue a new JWT access token.
+     * @param sessionId Persistent session primary key ID.
+     * @param now Issuance UTC instant.
+     * @return Compact JWT string.
+     */
     public String issue(long sessionId, Instant now) {
         return Jwts.builder()
                 .issuer(ISSUER)
@@ -49,6 +69,13 @@ public class AccessTokens {
                 .compact();
     }
 
+    /**
+     * Validates a JWT signature, algorithm, issuer, and expiration, returning the embedded session ID.
+     *
+     * @brief Parse and verify a JWT access token.
+     * @param token Compact JWT string.
+     * @return Session ID extracted from the JWT subject claim.
+     */
     public long sessionId(String token) {
         var jwt = parser.parseSignedClaims(token);
         if (!Jwts.SIG.HS256.getId().equals(jwt.getHeader().getAlgorithm())
@@ -58,6 +85,12 @@ public class AccessTokens {
         return Long.parseLong(jwt.getPayload().getSubject());
     }
 
+    /**
+     * Returns the configured access token lifetime in seconds.
+     *
+     * @brief Get access token TTL in seconds.
+     * @return Positive TTL in seconds.
+     */
     public long ttlSeconds() {
         return ttlSeconds;
     }

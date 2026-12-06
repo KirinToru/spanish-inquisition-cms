@@ -13,9 +13,27 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Optional startup configuration that seeds an initial ROLE_ADMIN account when bootstrap is enabled.
+ *
+ * @brief Conditional admin user bootstrap triggered by sic.auth.bootstrap.enabled=true.
+ */
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(name = "sic.auth.bootstrap.enabled", havingValue = "true")
 public class AdminBootstrap {
+
+    /**
+     * Registers an ApplicationRunner that idempotently creates the initial admin account.
+     *
+     * @brief Create startup runner seeding the bootstrap administrator.
+     * @param accounts Service handling validated account creation.
+     * @param users Repository used to verify whether the admin account already exists.
+     * @param validator Bean validator for bootstrap credentials.
+     * @param username Bootstrap admin username.
+     * @param email Bootstrap admin email.
+     * @param password Bootstrap admin password (12-72 UTF-8 bytes).
+     * @return Configured ApplicationRunner bean.
+     */
     @Bean
     ApplicationRunner bootstrapAdmin(
             AccountService accounts, UserRepository users, Validator validator,

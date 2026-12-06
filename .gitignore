@@ -37,6 +37,7 @@ Thumbs.db
 Desktop.ini
 
 # Generated Documentation Artifacts (Doxygen, Swagger/OpenAPI)
+docs/tech/build/
 docs/tech/doxygen/
 **/doxygen/
 doxygen/
