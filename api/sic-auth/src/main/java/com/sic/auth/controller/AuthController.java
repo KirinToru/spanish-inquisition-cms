@@ -6,6 +6,8 @@ import com.sic.auth.dto.CreateUserRequest;
 import com.sic.auth.service.AccountService;
 import com.sic.auth.service.AuthService;
 import com.sic.auth.service.AuthService.Tokens;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping(AuthController.PATH)
+@Tag(name = "Authentication", description = "JWT login, session rotation, logout, and admin account creation")
 public class AuthController {
 
     /** Base path for authentication endpoints. */
@@ -56,6 +59,7 @@ public class AuthController {
      * @param request Validated login credentials.
      * @return ResponseEntity containing Tokens DTO.
      */
+    @Operation(summary = "Authenticate and issue JWT + refresh token")
     @PostMapping("/login")
     public ResponseEntity<Tokens> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
@@ -69,6 +73,7 @@ public class AuthController {
      * @param request Validated refresh token payload.
      * @return ResponseEntity containing rotated Tokens DTO.
      */
+    @Operation(summary = "Rotate refresh token and issue new JWT")
     @PostMapping("/refresh")
     public ResponseEntity<Tokens> refresh(@Valid @RequestBody RefreshRequest request) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(auth.refresh(request.refreshToken()));
@@ -80,6 +85,7 @@ public class AuthController {
      * @brief Handle POST /api/v1/auth/logout.
      * @param request Validated refresh token payload.
      */
+    @Operation(summary = "Revoke refresh token session")
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(@Valid @RequestBody RefreshRequest request) {
@@ -93,6 +99,7 @@ public class AuthController {
      * @param user Authenticated User principal.
      * @return Flat AccountResponse DTO.
      */
+    @Operation(summary = "Get current authenticated account profile")
     @GetMapping("/me")
     public AccountResponse me(@AuthenticationPrincipal User user) {
         return AccountResponse.from(user);
@@ -105,6 +112,7 @@ public class AuthController {
      * @param request Validated user creation payload.
      * @return Created flat AccountResponse DTO.
      */
+    @Operation(summary = "Create a new user account (ADMIN only)")
     @PostMapping("/users")
     @ResponseStatus(HttpStatus.CREATED)
     public AccountResponse createUser(@Valid @RequestBody CreateUserRequest request) {

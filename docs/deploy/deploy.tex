@@ -1,0 +1,118 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+  \usepackage[polish]{babel}
+\else
+  \usepackage{fontspec}
+  \usepackage[polish]{babel}
+\fi
+
+\usepackage[margin=1.75cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{gray!10},
+  frame=single,
+  rulecolor=\color{gray!40},
+  breaklines=true,
+  columns=fullflexible,
+  showstringspaces=false,
+  aboveskip=4pt,
+  belowskip=4pt
+}
+
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+\emergencystretch=1.5em
+
+\title{Spanish Inquisition CMS - Dokumentacja wdrozeniowa}
+\author{Zespol IO\_1 (KirinToru, romanpotapov05, fridvp)}
+\date{2026}
+
+\begin{document}
+\maketitle
+
+\section{Wymagania srodowiskowe}
+\begin{itemize}
+  \item \textbf{Docker oraz Docker Compose} - wymagane do uruchomienia pelnego stosu oraz testow integracyjnych (Testcontainers).
+  \item \textbf{JDK 17+} - wymagane tylko przy lokalnym budowaniu Gradle lub uruchamianiu pliku JAR poza Dockerem.
+  \item \textbf{PostgreSQL 15} - uruchamiany automatycznie w kontenerze (\texttt{api/docker-compose.yml}, port hosta \texttt{5433}).
+  \item \textbf{Doxygen} - opcjonalny lokalnie do generowania HTML API; uruchamiany automatycznie w CI/CD.
+\end{itemize}
+
+\section{Szybki start calego stosu (Docker Compose)}
+\begin{lstlisting}[language=bash]
+cd api
+cp .env.example .env
+# Wygeneruj klucz JWT (min. 32 bajty po zdekodowaniu Base64) i wpisz do .env:
+openssl rand -base64 32
+docker compose up --build
+\end{lstlisting}
+
+Weryfikacja dzialania backendu i dokumentacji OpenAPI:
+\begin{itemize}
+  \item Health-check: \texttt{GET http://localhost:8080/ping}
+  \item Swagger UI: \texttt{http://localhost:8080/swagger-ui/index.html}
+  \item Specyfikacja OpenAPI JSON: \texttt{http://localhost:8080/v3/api-docs}
+\end{itemize}
+
+Zatrzymanie kontenerow: \texttt{docker compose down} (dodanie flagi \texttt{-v} usuwa wolumen bazy).
+
+\section{Uruchomienie lokalne (Gradle lub fat JAR)}
+\begin{lstlisting}[language=bash]
+# 1. Uruchom wylacznie baze PostgreSQL 15
+docker compose -f api/docker-compose.yml up -d postgres
+
+# 2. Ustaw wymagany klucz JWT i uruchom Spring Boot przez Gradle
+export SIC_AUTH_JWT_SECRET="$(openssl rand -base64 32)"
+cd api && ./gradlew :sic-app:bootRun
+\end{lstlisting}
+
+Budowa i uruchomienie gotowego wykonywalnego JAR (lub paczki pobranej z GitHub Releases / artefaktu CI \texttt{api-build-jar}):
+\begin{lstlisting}[language=bash]
+cd api && ./gradlew :sic-app:bootJar --no-daemon
+java -jar sic-app/build/libs/sic-app-0.0.1-SNAPSHOT.jar
+\end{lstlisting}
+
+W systemie Windows PowerShell klucz JWT mozna wygenerowac poleceniem:
+\begin{lstlisting}
+$env:SIC_AUTH_JWT_SECRET = [Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Min 0 -Max 256 }))
+\end{lstlisting}
+
+\section{Zmienne srodowiskowe}
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+\textbf{Zmienna} & \textbf{Domyslnie} & \textbf{Opis} \\
+\midrule
+\texttt{SPRING\_DATASOURCE\_URL} & \texttt{localhost:5433/spanish\_inquisition} & Adres JDBC bazy PostgreSQL (w Compose: \texttt{postgres:5432}) \\
+\texttt{SPRING\_DATASOURCE\_USERNAME} & \texttt{postgres} & Uzytkownik bazy danych \\
+\texttt{SPRING\_DATASOURCE\_PASSWORD} & \texttt{mysecretpassword} & Haslo bazy danych \\
+\texttt{SIC\_AUTH\_JWT\_SECRET} & \textit{wymagane (brak)} & Klucz HMAC-SHA256 w Base64 (min. 32 bajty) \\
+\texttt{SIC\_AUTH\_ACCESS\_TTL\_SECONDS} & \texttt{900} & Czas zycia access tokenu JWT (sekundy) \\
+\texttt{SIC\_AUTH\_REFRESH\_TTL\_SECONDS} & \texttt{604800} & Czas zycia sesji refresh (>= access TTL) \\
+\texttt{SIC\_AUTH\_BOOTSTRAP\_ENABLED} & \texttt{false} & Wlacza jednorazowe utworzenie konta \texttt{ROLE\_ADMIN} \\
+\texttt{SIC\_AUTH\_BOOTSTRAP\_USERNAME} & \textit{puste} & Login poczatkowego administratora \\
+\texttt{SIC\_AUTH\_BOOTSTRAP\_EMAIL} & \textit{puste} & Email poczatkowego administratora \\
+\texttt{SIC\_AUTH\_BOOTSTRAP\_PASSWORD} & \textit{puste} & Haslo poczatkowego administratora (12-72 bajty UTF-8) \\
+\bottomrule
+\end{tabularx}
+
+\section{Testy, CI/CD i konfiguracja Jira}
+\begin{itemize}
+  \item \textbf{Pelna weryfikacja lokalna} (wymaga uruchomionego Dockera pod Testcontainers):
+    \texttt{cd api \&\& ./gradlew clean build -{}-no-daemon}. Uruchamia Checkstyle (\texttt{maxWarnings=0}), testy jednostkowe, migracje Flyway V1+V2, walidacje Hibernate (\texttt{ddl-auto=validate}) oraz testy integracyjne.
+  \item \textbf{CI (\texttt{.github/workflows/backend.yml}):} przy kazdym push/PR na \texttt{main} wykonuje \texttt{./gradlew clean build -{}-no-daemon}, publikuje artefakt \texttt{api-build-jar} oraz uruchamia Doxygen w trybie \texttt{WARN\_AS\_ERROR=YES} z artefaktem \texttt{doxygen-html}.
+  \item \textbf{CD (\texttt{.github/workflows/cd.yml}):} wyzwalane tagiem \texttt{v*.*.*}. Buduje i testuje aplikacje, publikuje obraz Dockera w GHCR (\texttt{ghcr.io/<owner>/\allowbreak spanish-inquisition-cms-api}) oraz tworzy GitHub Release z zalacznikami: fat JAR, archiwum Doxygen oraz PDF (\texttt{deploy.pdf}, \texttt{tech.pdf}, \texttt{user.pdf}).
+  \item \textbf{Jira Sync (\texttt{.github/workflows/jira-sync.yml}):} wymusza poprawny klucz \texttt{ICMSSI-[0-9]+} na PR (blokuje \texttt{ICMSSI-XX}) i dodaje komentarz podsumowujacy. Dla komentarzy w Jira REST API v3 ustaw w GitHub Secrets opcjonalne zmienne: \texttt{JIRA\_BASE\_URL}, \texttt{JIRA\_USER\_EMAIL}, \texttt{JIRA\_API\_TOKEN} (oraz opcjonalnie \texttt{vars.JIRA\_BASE\_URL} dla linkow w PR).
+\end{itemize}
+
+\end{document}

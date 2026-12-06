@@ -1,6 +1,8 @@
 package com.sic.core.interrogation;
 
 import com.sic.common.security.AuthenticatedAccount;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -24,6 +26,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/v1/interrogations")
+@Tag(name = "Interrogations", description = "Interrogation scheduling, collision checks, and scribe transcripts")
 public class InterrogationController {
 
     private final InterrogationService interrogationService;
@@ -46,6 +49,7 @@ public class InterrogationController {
      * @param currentUser Authenticated user principal.
      * @return Created flat InterrogationResponse DTO.
      */
+    @Operation(summary = "Schedule an interrogation session")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public InterrogationResponse createInterrogation(
@@ -64,6 +68,7 @@ public class InterrogationController {
      * @param roomId Optional room ID filter.
      * @return List of flat InterrogationResponse DTOs.
      */
+    @Operation(summary = "List interrogations with optional filters")
     @GetMapping
     public List<InterrogationResponse> getInterrogations(
             @RequestParam(required = false) Long hereticId,
@@ -79,6 +84,7 @@ public class InterrogationController {
      * @param id Interrogation ID.
      * @return Flat InterrogationResponse DTO.
      */
+    @Operation(summary = "Get interrogation details and latest transcript")
     @GetMapping("/{id}")
     public InterrogationResponse getInterrogationById(@PathVariable Long id) {
         return interrogationService.findById(id);
@@ -93,6 +99,7 @@ public class InterrogationController {
      * @param currentUser Authenticated user principal.
      * @return Updated flat InterrogationResponse DTO.
      */
+    @Operation(summary = "Update an interrogation session")
     @PutMapping("/{id}")
     public InterrogationResponse updateInterrogation(
             @PathVariable Long id,
@@ -108,6 +115,7 @@ public class InterrogationController {
      * @brief Handle DELETE /api/v1/interrogations/{id}.
      * @param id Target interrogation ID.
      */
+    @Operation(summary = "Delete an interrogation session (ADMIN only)")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteInterrogation(@PathVariable Long id) {
@@ -121,6 +129,7 @@ public class InterrogationController {
      * @param id Interrogation ID.
      * @return Ordered list of InterrogationRecordResponse DTOs.
      */
+    @Operation(summary = "List protocol transcript records for an interrogation")
     @GetMapping("/{id}/records")
     public List<InterrogationRecordResponse> getRecords(@PathVariable Long id) {
         return interrogationService.findRecords(id);
@@ -135,6 +144,7 @@ public class InterrogationController {
      * @param currentUser Authenticated user principal (scribe, inquisitor, or admin).
      * @return Created InterrogationRecordResponse DTO.
      */
+    @Operation(summary = "Append a protocol transcript record (ADMIN, INQUISITOR, SCRIBE)")
     @PostMapping("/{id}/records")
     @ResponseStatus(HttpStatus.CREATED)
     public InterrogationRecordResponse addRecord(

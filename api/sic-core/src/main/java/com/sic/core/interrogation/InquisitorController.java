@@ -1,5 +1,7 @@
 package com.sic.core.interrogation;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -21,6 +23,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/v1/inquisitors")
+@Tag(name = "Inquisitors", description = "Presiding inquisitor directory")
 public class InquisitorController {
 
     private final InquisitorService inquisitorService;
@@ -41,6 +44,7 @@ public class InquisitorController {
      * @brief Handle GET /api/v1/inquisitors.
      * @return List of InquisitorResponse DTOs.
      */
+    @Operation(summary = "List all inquisitors")
     @GetMapping
     public List<InquisitorResponse> getAllInquisitors() {
         return inquisitorService.findAll();
@@ -53,6 +57,7 @@ public class InquisitorController {
      * @param id Inquisitor ID.
      * @return InquisitorResponse DTO.
      */
+    @Operation(summary = "Get inquisitor by ID")
     @GetMapping("/{id}")
     public InquisitorResponse getInquisitorById(@PathVariable Long id) {
         return inquisitorService.findById(id);
@@ -65,6 +70,7 @@ public class InquisitorController {
      * @param request Validated inquisitor payload.
      * @return Created InquisitorResponse DTO.
      */
+    @Operation(summary = "Create inquisitor profile (ADMIN only)")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public InquisitorResponse createInquisitor(@Valid @RequestBody InquisitorRequest request) {
@@ -79,6 +85,7 @@ public class InquisitorController {
      * @param request Validated inquisitor payload.
      * @return Updated InquisitorResponse DTO.
      */
+    @Operation(summary = "Update inquisitor profile (ADMIN only)")
     @PutMapping("/{id}")
     public InquisitorResponse updateInquisitor(
             @PathVariable Long id, @Valid @RequestBody InquisitorRequest request) {
@@ -91,6 +98,7 @@ public class InquisitorController {
      * @brief Handle DELETE /api/v1/inquisitors/{id}.
      * @param id Target inquisitor ID.
      */
+    @Operation(summary = "Delete inquisitor profile (ADMIN only)")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteInquisitor(@PathVariable Long id) {

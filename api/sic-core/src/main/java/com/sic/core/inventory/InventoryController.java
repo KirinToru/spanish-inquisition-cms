@@ -1,5 +1,7 @@
 package com.sic.core.inventory;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -22,6 +24,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/v1/inventory")
+@Tag(name = "Inventory", description = "Equipment catalog and aggregated room availability")
 public class InventoryController {
 
     private final RoomService roomService;
@@ -47,6 +50,7 @@ public class InventoryController {
      * @param availableOnly Optional flag returning only available and usable items.
      * @return List of flat RoomInventoryResponse DTOs.
      */
+    @Operation(summary = "Get aggregated room inventory with optional availability filter")
     @GetMapping
     public List<RoomInventoryResponse> getAggregatedInventory(
             @RequestParam(required = false) Long roomId,
@@ -60,6 +64,7 @@ public class InventoryController {
      * @brief Handle GET /api/v1/inventory/items.
      * @return List of InventoryItemResponse DTOs.
      */
+    @Operation(summary = "List all central inventory items")
     @GetMapping("/items")
     public List<InventoryItemResponse> getAllItems() {
         return itemService.findAll();
@@ -72,6 +77,7 @@ public class InventoryController {
      * @param id Item ID.
      * @return InventoryItemResponse DTO.
      */
+    @Operation(summary = "Get inventory item by ID")
     @GetMapping("/items/{id}")
     public InventoryItemResponse getItemById(@PathVariable Long id) {
         return itemService.findById(id);
@@ -84,6 +90,7 @@ public class InventoryController {
      * @param request Validated item payload.
      * @return Created InventoryItemResponse DTO.
      */
+    @Operation(summary = "Create an inventory item")
     @PostMapping("/items")
     @ResponseStatus(HttpStatus.CREATED)
     public InventoryItemResponse createItem(@Valid @RequestBody InventoryItemRequest request) {
@@ -98,6 +105,7 @@ public class InventoryController {
      * @param request Validated item payload.
      * @return Updated InventoryItemResponse DTO.
      */
+    @Operation(summary = "Update an inventory item")
     @PutMapping("/items/{id}")
     public InventoryItemResponse updateItem(
             @PathVariable Long id, @Valid @RequestBody InventoryItemRequest request) {
@@ -110,6 +118,7 @@ public class InventoryController {
      * @brief Handle DELETE /api/v1/inventory/items/{id}.
      * @param id Target item ID.
      */
+    @Operation(summary = "Delete an inventory item (ADMIN only)")
     @DeleteMapping("/items/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteItem(@PathVariable Long id) {

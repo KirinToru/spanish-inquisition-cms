@@ -1,5 +1,7 @@
 package com.sic.core.statistics;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -11,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/v1/statistics")
+@Tag(name = "Statistics", description = "Database-side stake, verdict, and heresy aggregations")
 public class StatisticsController {
 
     private final StatisticsService statisticsService;
@@ -31,6 +34,7 @@ public class StatisticsController {
      * @brief Handle GET /api/v1/statistics/verdicts.
      * @return VerdictStatisticsResponse DTO.
      */
+    @Operation(summary = "Get aggregated verdict, baptism, interrogation, and heresy statistics")
     @GetMapping("/verdicts")
     public VerdictStatisticsResponse getVerdictStatistics() {
         return statisticsService.getVerdictStatistics();

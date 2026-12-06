@@ -96,4 +96,7 @@ jobs:
             --title "Release ${{ github.ref_name }}" \
             --generate-notes \
             "$FAT_JAR" \
-            docs/tech/build/spanish-inquisition-cms-doxygen.zip
+            docs/tech/build/spanish-inquisition-cms-doxygen.zip \
+            docs/deploy/deploy.pdf \
+            docs/tech/tech.pdf \
+            docs/user/user.pdf

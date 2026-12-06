@@ -1,5 +1,7 @@
 package com.sic.core.heretic;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -23,6 +25,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/v1/heretics")
+@Tag(name = "Heretics", description = "Heretic registration, sins registry filtering, and verdicts")
 public class HereticController {
 
     private final HereticService hereticService;
@@ -44,6 +47,7 @@ public class HereticController {
      * @param request Validated heretic payload.
      * @return Created flat HereticResponse DTO.
      */
+    @Operation(summary = "Register a heretic dossier with optional auto-linked heresyType")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public HereticResponse createHeretic(@Valid @RequestBody HereticRequest request) {
@@ -60,6 +64,7 @@ public class HereticController {
      * @param search Optional first/last name search term.
      * @return List of matching flat HereticResponse DTOs.
      */
+    @Operation(summary = "List and filter registered heretics")
     @GetMapping
     public List<HereticResponse> getHeretics(
             @RequestParam(required = false) String heresyType,
@@ -76,6 +81,7 @@ public class HereticController {
      * @param id Heretic database ID.
      * @return Flat HereticResponse DTO.
      */
+    @Operation(summary = "Get a single heretic dossier by ID")
     @GetMapping("/{id}")
     public HereticResponse getHereticById(@PathVariable Long id) {
         return hereticService.findById(id);
@@ -89,6 +95,7 @@ public class HereticController {
      * @param request Validated heretic payload.
      * @return Updated flat HereticResponse DTO.
      */
+    @Operation(summary = "Update a heretic dossier")
     @PutMapping("/{id}")
     public HereticResponse updateHeretic(@PathVariable Long id, @Valid @RequestBody HereticRequest request) {
         return hereticService.update(id, request);
@@ -102,6 +109,7 @@ public class HereticController {
      * @param request Validated verdict update payload.
      * @return Updated flat HereticResponse DTO.
      */
+    @Operation(summary = "Update a heretic verdict")
     @PatchMapping("/{id}/verdict")
     public HereticResponse updateVerdict(
             @PathVariable Long id, @Valid @RequestBody VerdictUpdateRequest request) {
@@ -114,6 +122,7 @@ public class HereticController {
      * @brief Handle DELETE /api/v1/heretics/{id}.
      * @param id Target heretic ID.
      */
+    @Operation(summary = "Delete a heretic dossier (ADMIN only)")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteHeretic(@PathVariable Long id) {
