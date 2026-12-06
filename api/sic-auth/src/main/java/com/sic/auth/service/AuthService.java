@@ -21,6 +21,11 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
 
+/**
+ * Service implementing login, rotating refresh tokens, and session logout revocation.
+ *
+ * @brief Authentication and session lifecycle service.
+ */
 @Service
 public class AuthService {
     private static final Base64.Encoder TOKEN_ENCODER = Base64.getUrlEncoder().withoutPadding();
@@ -31,6 +36,15 @@ public class AuthService {
     private final long refreshTtlSeconds;
     private final SecureRandom random = new SecureRandom();
 
+    /**
+     * Constructs the authentication service and ensures refresh TTL is not shorter than access TTL.
+     *
+     * @brief Inject authentication dependencies and refresh token lifetime.
+     * @param authenticationManager Spring Security authentication manager.
+     * @param sessions Repository persisting refresh token sessions.
+     * @param accessTokens HS256 JWT issuer.
+     * @param refreshTtlSeconds Refresh session TTL in seconds.
+     */
     public AuthService(AuthenticationManager authenticationManager, RefreshTokenRepository sessions,
                        AccessTokens accessTokens, @Value("${sic.auth.refresh-ttl-seconds}") long refreshTtlSeconds) {
         if (refreshTtlSeconds < accessTokens.ttlSeconds()) {
@@ -42,6 +56,14 @@ public class AuthService {
         this.refreshTtlSeconds = refreshTtlSeconds;
     }
 
+    /**
+     * Authenticates username/password credentials and issues a new access and refresh token pair.
+     *
+     * @brief Authenticate user credentials and create a session.
+     * @param username Login username.
+     * @param password Plaintext password.
+     * @return Tokens record containing JWT accessToken and opaque refreshToken.
+     */
     @Transactional
     public Tokens login(String username, String password) {
         if (AccountService.exceedsBCryptLimit(password)) {
@@ -57,6 +79,13 @@ public class AuthService {
         return issueTokens(user, Instant.now());
     }
 
+    /**
+     * Rotates an active refresh token by revoking the presented session and issuing a fresh pair.
+     *
+     * @brief Rotate refresh token and issue a new JWT access token.
+     * @param token Opaque Base64URL refresh token string.
+     * @return Fresh Tokens pair.
+     */
     @Transactional
     public Tokens refresh(String token) {
         RefreshToken session = sessions.findByToken(hash(token))
@@ -71,6 +100,12 @@ public class AuthService {
         return issueTokens(user, now);
     }
 
+    /**
+     * Revokes the session matching the provided refresh token if present.
+     *
+     * @brief Logout by revoking the refresh token session.
+     * @param token Opaque refresh token string.
+     */
     @Transactional
     public void logout(String token) {
         sessions.findByToken(hash(token)).ifPresent(session -> session.setRevoked(true));
@@ -94,6 +129,11 @@ public class AuthService {
         }
     }
 
+    /**
+     * Flat token response returned on successful login and token refresh.
+     *
+     * @brief Access and refresh token pair DTO.
+     */
     public record Tokens(String accessToken, String refreshToken, String tokenType, long expiresIn) {
     }
 }

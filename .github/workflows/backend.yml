@@ -9,7 +9,7 @@ on:
 
 jobs:
   build:
-    name: Build, Checkstyle & Test
+    name: Build, Checkstyle, Test & Doxygen
     runs-on: ubuntu-latest
 
     env:
@@ -43,4 +43,21 @@ jobs:
           path: |
             api/sic-app/build/libs/*.jar
             !api/sic-app/build/libs/*-plain.jar
+          if-no-files-found: error
+
+      - name: Install Doxygen
+        run: sudo apt-get update && sudo apt-get install -y doxygen
+
+      - name: Generate and Verify Doxygen Documentation
+        working-directory: docs/tech
+        run: |
+          mkdir -p build
+          doxygen Doxyfile
+
+      - name: Upload Doxygen HTML Artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: doxygen-html
+          path: docs/tech/build/doxygen/html
           if-no-files-found: error

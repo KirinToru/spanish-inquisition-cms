@@ -1,0 +1,208 @@
+name: Jira PR Sync
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  validate-jira-key:
+    name: Validate Jira Key
+    runs-on: ubuntu-latest
+    outputs:
+      keys: ${{ steps.extract.outputs.keys }}
+
+    steps:
+      - name: Validate and Extract Jira Issue Keys
+        id: extract
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const commits = await github.paginate(github.rest.pulls.listCommits, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: pr.number,
+              per_page: 100
+            });
+
+            const sources = [
+              pr.title || '',
+              pr.head.ref || '',
+              ...commits.map(c => (c.commit && c.commit.message) ? c.commit.message : '')
+            ];
+
+            const placeholderRegex = /\bICMSSI-XX\b/i;
+            const invalidSources = sources.filter(text => placeholderRegex.test(text));
+            if (invalidSources.length > 0) {
+              core.setFailed(
+                'Placeholder Jira key "ICMSSI-XX" detected in PR title, branch name, or commit messages. ' +
+                'Replace it with a real Jira key matching ICMSSI-[0-9]+ (for example ICMSSI-48 or ICMSSI-56).'
+              );
+              return;
+            }
+
+            const keyRegex = /\bICMSSI-[0-9]+\b/g;
+            const found = new Set();
+            for (const text of sources) {
+              const matches = text.match(keyRegex);
+              if (matches) {
+                for (const key of matches) {
+                  found.add(key);
+                }
+              }
+            }
+
+            const keys = Array.from(found).sort();
+            if (keys.length === 0) {
+              core.setFailed(
+                'No valid Jira issue key matching ICMSSI-[0-9]+ found in PR title, branch name, or commits. ' +
+                'Include at least one real ticket key (for example: feat(sic-core): ICMSSI-48 ...).'
+              );
+              return;
+            }
+
+            core.info(`Validated Jira keys: ${keys.join(', ')}`);
+            core.setOutput('keys', keys.join(','));
+
+  sync-jira-issue:
+    name: Sync PR and Jira Comments
+    needs: validate-jira-key
+    if: success()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Post or Update Linked Jira Issues Comment on PR
+        uses: actions/github-script@v7
+        env:
+          JIRA_KEYS: ${{ needs.validate-jira-key.outputs.keys }}
+          JIRA_BASE_URL: ${{ vars.JIRA_BASE_URL }}
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const keys = (process.env.JIRA_KEYS || '').split(',').filter(Boolean);
+            const rawBaseUrl = (process.env.JIRA_BASE_URL || '').trim().replace(/\/+$/, '');
+            const marker = '<!-- jira-sync-comment -->';
+
+            const lines = [
+              marker,
+              '### Linked Jira Issues',
+              ''
+            ];
+            for (const key of keys) {
+              if (rawBaseUrl) {
+                lines.push(`- [${key}](${rawBaseUrl}/browse/${key})`);
+              } else {
+                lines.push(`- \`${key}\``);
+              }
+            }
+            const statusText = (context.payload.action === 'closed' && pr.merged)
+              ? 'Merged to target branch'
+              : (context.payload.action === 'closed' ? 'Closed without merge' : 'Open / updated');
+            lines.push('', `PR status: **${statusText}**`);
+            const body = lines.join('\n');
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: pr.number,
+              per_page: 100
+            });
+            const existing = comments.find(c => c.body && c.body.includes(marker));
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body
+              });
+              core.info(`Updated existing Jira sync comment #${existing.id}.`);
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                body
+              });
+              core.info('Created new Jira sync comment on PR.');
+            }
+
+      - name: Notify Jira REST API v3 (Optional)
+        env:
+          JIRA_KEYS: ${{ needs.validate-jira-key.outputs.keys }}
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL || vars.JIRA_BASE_URL }}
+          JIRA_USER_EMAIL: ${{ secrets.JIRA_USER_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_ACTION: ${{ github.event.action }}
+          PR_MERGED: ${{ github.event.pull_request.merged }}
+        run: |
+          node -e '
+            const baseUrl = (process.env.JIRA_BASE_URL || "").trim().replace(/\/+$/, "");
+            const email = (process.env.JIRA_USER_EMAIL || "").trim();
+            const token = (process.env.JIRA_API_TOKEN || "").trim();
+            const keys = (process.env.JIRA_KEYS || "").split(",").filter(Boolean);
+
+            if (!baseUrl || !email || !token) {
+              console.log("Jira REST API secrets (JIRA_BASE_URL, JIRA_USER_EMAIL, JIRA_API_TOKEN) are not configured. Skipping remote Jira comment sync.");
+              process.exit(0);
+            }
+
+            const action = process.env.PR_ACTION;
+            const merged = process.env.PR_MERGED === "true";
+            if (action === "closed" && !merged) {
+              console.log("PR closed without merge. Skipping Jira API comment.");
+              process.exit(0);
+            }
+
+            const summary = (action === "closed" && merged)
+              ? `GitHub PR #${process.env.PR_NUMBER} merged: ${process.env.PR_TITLE}`
+              : `GitHub PR #${process.env.PR_NUMBER} (${action}): ${process.env.PR_TITLE}`;
+            const prUrl = process.env.PR_URL;
+            const authHeader = "Basic " + Buffer.from(`${email}:${token}`).toString("base64");
+
+            (async () => {
+              for (const key of keys) {
+                const payload = {
+                  body: {
+                    type: "doc",
+                    version: 1,
+                    content: [
+                      {
+                        type: "paragraph",
+                        content: [
+                          { type: "text", text: summary + " - " },
+                          {
+                            type: "text",
+                            text: prUrl,
+                            marks: [{ type: "link", attrs: { href: prUrl } }]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                };
+                const resp = await fetch(`${baseUrl}/rest/api/3/issue/${key}/comment`, {
+                  method: "POST",
+                  headers: {
+                    "Authorization": authHeader,
+                    "Accept": "application/json",
+                    "Content-Type": "application/json"
+                  },
+                  body: JSON.stringify(payload)
+                });
+                if (!resp.ok) {
+                  const errText = await resp.text();
+                  console.error(`Failed to comment on Jira issue ${key}: HTTP ${resp.status} ${errText}`);
+                  process.exit(1);
+                }
+                console.log(`Posted Jira REST API v3 comment to ${key}.`);
+              }
+            })();
+          '

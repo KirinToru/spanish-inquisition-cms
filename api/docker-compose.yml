@@ -1,11 +1,42 @@
-version: '3.8'
 services:
   postgres:
     image: postgres:15-alpine
     container_name: spanish_inquisition_db
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: mysecretpassword
-      POSTGRES_DB: spanish_inquisition
+      POSTGRES_DB: ${POSTGRES_DB:-spanish_inquisition}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mysecretpassword}
     ports:
       - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-spanish_inquisition}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: spanish_inquisition_api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-spanish_inquisition}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-mysecretpassword}
+      SIC_AUTH_JWT_SECRET: ${SIC_AUTH_JWT_SECRET:-c2ljLWRldi1qd3Qtc2VjcmV0LWtleS1jaGFuZ2UtbWUtMzJieXRlcw==}
+      SIC_AUTH_ACCESS_TTL_SECONDS: ${SIC_AUTH_ACCESS_TTL_SECONDS:-900}
+      SIC_AUTH_REFRESH_TTL_SECONDS: ${SIC_AUTH_REFRESH_TTL_SECONDS:-604800}
+      SIC_AUTH_BOOTSTRAP_ENABLED: ${SIC_AUTH_BOOTSTRAP_ENABLED:-false}
+      SIC_AUTH_BOOTSTRAP_USERNAME: ${SIC_AUTH_BOOTSTRAP_USERNAME:-}
+      SIC_AUTH_BOOTSTRAP_EMAIL: ${SIC_AUTH_BOOTSTRAP_EMAIL:-}
+      SIC_AUTH_BOOTSTRAP_PASSWORD: ${SIC_AUTH_BOOTSTRAP_PASSWORD:-}
+
+volumes:
+  postgres_data:
