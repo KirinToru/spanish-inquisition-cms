@@ -1,0 +1,113 @@
+erDiagram
+    users {
+        bigint id PK
+        varchar username UK
+        varchar email UK
+        varchar password
+        varchar role
+        boolean enabled
+        boolean account_non_locked
+        timestamptz created_at
+    }
+
+    refresh_tokens {
+        bigint id PK
+        bigint user_id FK
+        varchar token UK
+        timestamptz expires_at
+        boolean revoked
+        varchar device_info
+        timestamptz created_at
+    }
+
+    inquisitors {
+        bigint id PK
+        bigint user_id FK,UK
+        varchar full_name
+        varchar rank
+        varchar title
+    }
+
+    sins {
+        bigint id PK
+        varchar heresy_type UK
+        varchar severity_level
+        text description
+    }
+
+    heretics {
+        bigint id PK
+        varchar first_name
+        varchar last_name
+        integer age
+        boolean baptized
+        varchar alias
+        varchar origin_place
+        varchar status
+        varchar verdict
+        date registration_date
+    }
+
+    heretic_sins {
+        bigint id PK
+        bigint heretic_id FK
+        bigint sin_id FK
+        date date_confessed
+        varchar reported_by
+    }
+
+    interrogation_rooms {
+        bigint id PK
+        varchar room_number UK
+        integer dungeon_level
+        integer capacity
+        varchar status
+    }
+
+    inventory_items {
+        bigint id PK
+        varchar item_name UK
+        varchar category
+        varchar condition
+        integer quantity
+    }
+
+    room_inventory {
+        bigint id PK
+        bigint room_id FK
+        bigint item_id FK
+        integer quantity_assigned
+        date last_inspected
+    }
+
+    interrogations {
+        bigint id PK
+        bigint heretic_id FK
+        bigint inquisitor_id FK
+        bigint room_id FK
+        integer session_number
+        timestamptz start_time
+        timestamptz end_time
+        varchar methods
+        boolean confession_obtained
+        varchar verdict
+    }
+
+    interrogation_records {
+        bigint id PK
+        bigint interrogation_id FK
+        bigint scribe_user_id FK
+        text transcript
+    }
+
+    users ||--o{ refresh_tokens : "owns"
+    users |o--o| inquisitors : "linked to"
+    users ||--o{ interrogation_records : "authored by"
+    heretics ||--o{ heretic_sins : "accused of"
+    sins ||--o{ heretic_sins : "categorizes"
+    heretics ||--o{ interrogations : "subject of"
+    inquisitors ||--o{ interrogations : "presides over"
+    interrogation_rooms ||--o{ interrogations : "hosts"
+    interrogations ||--o{ interrogation_records : "documented by"
+    interrogation_rooms ||--o{ room_inventory : "equipped with"
+    inventory_items ||--o{ room_inventory : "assigned in"

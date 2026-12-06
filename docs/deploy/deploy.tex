@@ -11,7 +11,7 @@
   \usepackage[polish]{babel}
 \fi
 
-\usepackage[margin=1.75cm]{geometry}
+\usepackage[margin=1.55cm]{geometry}
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{xcolor}
@@ -26,11 +26,11 @@
   breaklines=true,
   columns=fullflexible,
   showstringspaces=false,
-  aboveskip=4pt,
-  belowskip=4pt
+  aboveskip=3pt,
+  belowskip=3pt
 }
 
-\setlength{\parskip}{3pt}
+\setlength{\parskip}{2pt}
 \setlength{\parindent}{0pt}
 \emergencystretch=1.5em
 
@@ -63,6 +63,7 @@ Weryfikacja dzialania backendu i dokumentacji OpenAPI:
   \item Health-check: \texttt{GET http://localhost:8080/ping}
   \item Swagger UI: \texttt{http://localhost:8080/swagger-ui/index.html}
   \item Specyfikacja OpenAPI JSON: \texttt{http://localhost:8080/v3/api-docs}
+  \item Domyslne dane startowe dev w Docker Compose (\texttt{SIC\_DEV\_SEED\_ENABLED=true}): konto \texttt{admin} / \texttt{AdminPass1234!} oraz idempotentny zestaw testowy (1 inkwizytor, 2 sale, 3 narzedzia z przypisaniami, 3 rodzaje herezji, 3 heretykow i 1 przesluchanie z protokolem).
 \end{itemize}
 
 Zatrzymanie kontenerow: \texttt{docker compose down} (dodanie flagi \texttt{-v} usuwa wolumen bazy).
@@ -103,6 +104,7 @@ $env:SIC_AUTH_JWT_SECRET = [Convert]::ToBase64String((1..32 | ForEach-Object { G
 \texttt{SIC\_AUTH\_BOOTSTRAP\_USERNAME} & \textit{puste} & Login poczatkowego administratora \\
 \texttt{SIC\_AUTH\_BOOTSTRAP\_EMAIL} & \textit{puste} & Email poczatkowego administratora \\
 \texttt{SIC\_AUTH\_BOOTSTRAP\_PASSWORD} & \textit{puste} & Haslo poczatkowego administratora (12-72 bajty UTF-8) \\
+\texttt{SIC\_DEV\_SEED\_ENABLED} & \texttt{false} & Wlacza idempotentny \texttt{DevDataSeeder} (w Compose: \texttt{true}) \\
 \bottomrule
 \end{tabularx}
 

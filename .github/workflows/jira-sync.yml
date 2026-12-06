@@ -134,7 +134,8 @@ jobs:
       - name: Notify Jira REST API v3 (Optional)
         env:
           JIRA_KEYS: ${{ needs.validate-jira-key.outputs.keys }}
-          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL || vars.JIRA_BASE_URL }}
+          JIRA_SECRET_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          JIRA_VAR_BASE_URL: ${{ vars.JIRA_BASE_URL }}
           JIRA_USER_EMAIL: ${{ secrets.JIRA_USER_EMAIL }}
           JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -144,7 +145,9 @@ jobs:
           PR_MERGED: ${{ github.event.pull_request.merged }}
         run: |
           node -e '
-            const baseUrl = (process.env.JIRA_BASE_URL || "").trim().replace(/\/+$/, "");
+            const baseUrl = (process.env.JIRA_SECRET_BASE_URL || process.env.JIRA_VAR_BASE_URL || "")
+              .trim()
+              .replace(/\/+$/, "");
             const email = (process.env.JIRA_USER_EMAIL || "").trim();
             const token = (process.env.JIRA_API_TOKEN || "").trim();
             const keys = (process.env.JIRA_KEYS || "").split(",").filter(Boolean);

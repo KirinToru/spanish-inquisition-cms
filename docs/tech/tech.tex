@@ -14,6 +14,8 @@
 \usepackage[margin=1.75cm]{geometry}
 \usepackage{booktabs}
 \usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{float}
 \usepackage{xcolor}
 \usepackage{listings}
 \usepackage[hidelinks]{hyperref}
@@ -42,25 +44,61 @@
 \maketitle
 
 \section{Architektura systemu i moduly Gradle}
-System realizuje architekture klient-serwer: natywny klient desktopowy w jezyku HolyC z GTK-3 (\texttt{app/basic\_window.hc}) komunikuje sie przez surowe gniazda TCP (HTTP/1.1 JSON) z backendem Java 17 / Spring Boot 4.1.1 (\texttt{api/}, Gradle 9.7.1) oraz baza PostgreSQL 15.
+System realizuje architekture 3-warstwowa: klient HolyC GTK-3 (\texttt{app/basic\_window.hc}) komunikuje sie przez surowe gniazda TCP (HTTP/1.1 JSON + Bearer JWT) z wielomodulowym backendem Java 17 / Spring Boot 4.1.1 (\texttt{api/}, Gradle 9.7.1) oraz baza PostgreSQL 15.
 
 Backend podzielono na 4 podmoduly (\texttt{group = com.sic}):
 \begin{itemize}
-  \item \textbf{\texttt{sic-common}}: wspolny kontrakt bez zaleznosci domenowych - interfejs \texttt{AuthenticatedAccount}, wyjatki domenowe (400/404/409), plaski rekord \texttt{ApiError} oraz \texttt{GlobalExceptionHandler}.
-  \item \textbf{\texttt{sic-auth}}: bezstanowe uwierzytelnianie JWT HS256, sesje refresh tokenow z rotacja w PostgreSQL, haszowanie BCrypt, opcjonalny \texttt{AdminBootstrap} oraz konfiguracja RBAC w \texttt{SecurityConfig}.
-  \item \textbf{\texttt{sic-core}}: pionowe pakiety domenowe odseparowane od \texttt{sic-auth}: \texttt{controller} (\texttt{PingController}), \texttt{heretic} (heretycy, slownik grzechow, filtrowanie Criteria API), \texttt{interrogation} (inkwizytorzy, planowanie przesluchan z detekcja kolizji sal, protokoly), \texttt{inventory} (sale, wyposazenie, dostepnosc), \texttt{statistics} (agregacje SQL \texttt{COUNT}/\texttt{GROUP BY}).
-  \item \textbf{\texttt{sic-app}}: modul uruchamialny (\texttt{ApiApplication}), konfiguracja OpenAPI (\texttt{OpenApiConfig}), migracje Flyway oraz zestaw testow integracyjnych Testcontainers.
+  \item \textbf{\texttt{sic-common}}: wspolny kontrakt bez zaleznosci domenowych - \texttt{AuthenticatedAccount}, wyjatki domenowe (400/404/409), plaski rekord \texttt{ApiError} i \texttt{GlobalExceptionHandler}.
+  \item \textbf{\texttt{sic-auth}}: bezstanowy JWT HS256, sesje refresh tokenow z rotacja w PostgreSQL, BCrypt, opcjonalny \texttt{AdminBootstrap} oraz konfiguracja RBAC (\texttt{SecurityConfig}).
+  \item \textbf{\texttt{sic-core}}: pakiety domenowe odseparowane od \texttt{sic-auth}: \texttt{controller} (\texttt{PingController}), \texttt{heretic} (heretycy, grzechy, filtrowanie Criteria API), \texttt{interrogation} (inkwizytorzy, kolizje sal, protokoly), \texttt{inventory} (sale, wyposazenie, dostepnosc), \texttt{statistics} (agregacje SQL \texttt{COUNT}/\texttt{GROUP BY}).
+  \item \textbf{\texttt{sic-app}}: modul uruchamialny (\texttt{ApiApplication}), \texttt{OpenApiConfig}, opcjonalny idempotentny \texttt{DevDataSeeder}, migracje Flyway V1+V2 oraz testy integracyjne Testcontainers.
 \end{itemize}
 
-\section{Baza danych PostgreSQL 15 i migracje Flyway}
-Schemat bazy wersjonuje Flyway, a Hibernate pracuje w trybie \texttt{ddl-auto=validate}. Pelny diagram ER znajduje sie w pliku \texttt{api/BD.md} (11 tabel zsynchronizowanych 1:1 z migracjami):
+Zrodla wszystkich diagramow w formacie Mermaid (zgodne z \texttt{mermaid.live}) znajduja sie w katalogu \texttt{docs/tech/diagrams/}.
+
+\IfFileExists{diagrams/architecture.png}{%
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{diagrams/architecture.png}
+  \caption{Architektura 3-warstwowa systemu, moduly Gradle oraz potok CI/CD (\texttt{architecture.mmd}).}
+\end{figure}
+}{}
+
+\section{Baza danych PostgreSQL 15 i model domenowy}
+Schemat bazy wersjonuje Flyway, a Hibernate pracuje w trybie \texttt{ddl-auto=validate}. Wszystkie 11 tabel zsynchronizowano 1:1 z migracjami (tekstowy diagram ER: \texttt{api/BD.md}):
 \begin{itemize}
   \item \textbf{\texttt{V1\_\_init\_auth\_schema.sql}}: \texttt{users}, \texttt{refresh\_tokens} (indeksy na \texttt{user\_id} i \texttt{expires\_at}).
-  \item \textbf{\texttt{V2\_\_init\_domain\_schema.sql}}: \texttt{inquisitors}, \texttt{sins}, \texttt{heretics} (w tym \texttt{age}, \texttt{baptized}, \texttt{verdict}), \texttt{interrogation\_rooms}, \texttt{inventory\_items}, \texttt{heretic\_sins}, \texttt{interrogations} (w tym \texttt{methods}, \texttt{session\_number}), \texttt{room\_inventory}, \texttt{interrogation\_records} wraz z kluczami obcymi, ograniczeniami \texttt{CHECK}/\texttt{UNIQUE} i indeksami.
+  \item \textbf{\texttt{V2\_\_init\_domain\_schema.sql}}: 9 tabel domenowych (\texttt{CHECK}/\texttt{UNIQUE}, klucze obce i indeksy):\\
+    \texttt{inquisitors}, \texttt{sins}, \texttt{heretics}, \texttt{heretic\_sins}, \texttt{interrogation\_rooms},\\
+    \texttt{inventory\_items}, \texttt{room\_inventory}, \texttt{interrogations}, \texttt{interrogation\_records}.
 \end{itemize}
 
-\section{Bezpieczenstwo, JWT i matryca RBAC}
-Uwierzytelnianie opiera sie na naglowku \texttt{Authorization: Bearer <accessToken>}. Token JWT (HS256, issuer \texttt{sic-api}) przenosi identyfikator sesji z tabeli \texttt{refresh\_tokens}, weryfikowany w filtrze \texttt{BearerTokenFilter} pod katem uniewaznienia i wygasniecia. Refresh tokeny (32 bajty losowe, Base64URL) sa przechowywane jako hashe SHA-256 i rotowane przy kazdym wywolaniu \texttt{/api/v1/auth/refresh} z pesymistyczna blokada zapisu.
+\IfFileExists{diagrams/er_diagram.png}{%
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth,height=0.68\textheight,keepaspectratio]{diagrams/er_diagram.png}
+  \caption{Diagram ER wszystkich 11 tabel z migracji Flyway V1 i V2 (\texttt{er\_diagram.mmd}).}
+\end{figure}
+}{}
+
+\IfFileExists{diagrams/domain_modules.png}{%
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth,height=0.68\textheight,keepaspectratio]{diagrams/domain_modules.png}
+  \caption{Glowne encje JPA i luzne powiazania miedzy modulami \texttt{sic-auth} i \texttt{sic-core} (\texttt{domain\_modules.mmd}).}
+\end{figure}
+}{}
+
+\section{Bezpieczenstwo, przeplyw JWT i matryca RBAC}
+Uwierzytelnianie opiera sie na naglowku \texttt{Authorization: Bearer <accessToken>}. Token JWT (HS256, issuer \texttt{sic-api}) przenosi identyfikator sesji z \texttt{refresh\_tokens}, weryfikowany w \texttt{BearerTokenFilter} pod katem uniewaznienia i wygasniecia. Refresh tokeny (32 bajty losowe, Base64URL) sa haszowane SHA-256 i rotowane przy \texttt{/api/v1/auth/refresh} z blokada \texttt{PESSIMISTIC\_WRITE}.
+
+\IfFileExists{diagrams/auth_sequence.png}{%
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth,height=0.42\textheight,keepaspectratio]{diagrams/auth_sequence.png}
+  \caption{Sekwencja logowania, autoryzacji RBAC, rotacji refresh tokenu i wylogowania (\texttt{auth\_sequence.mmd}).}
+\end{figure}
+}{}
 
 \begin{tabularx}{\textwidth}{@{}lXXX@{}}
 \toprule
@@ -77,7 +115,7 @@ Uwierzytelnianie opiera sie na naglowku \texttt{Authorization: Bearer <accessTok
 \end{tabularx}
 
 \section{Kontrakt HTTP/1.1 dla klienta HolyC i Swagger UI}
-Klient w HolyC wysyla surowe zapytania HTTP/1.1 z naglowkami \texttt{Host}, \texttt{Authorization: Bearer <token>}, \texttt{Content-Type: application/json} oraz \texttt{Connection: close}:
+Klient HolyC wysyla surowe zapytania HTTP/1.1 z naglowkami \texttt{Host}, \texttt{Authorization: Bearer <token>}, \texttt{Content-Type: application/json} oraz \texttt{Connection: close}:
 \begin{lstlisting}
 POST /api/v1/heretics HTTP/1.1\r\n
 Host: 127.0.0.1:8080\r\n
@@ -93,7 +131,7 @@ Wszystkie bledy (400, 401, 403, 404, 409) z kontrolerow oraz filtrow Security zw
 {"timestamp":"2026-12-06T00:00:00Z","status":400,"error":"Bad Request","message":"age: must be <= 150","path":"/api/v1/heretics"}
 \end{lstlisting}
 
-Pelna, interaktywna specyfikacja wszystkich endpointow i modeli DTO jest generowana automatycznie przez OpenAPI 3 (Springdoc 3.2.1):
+Interaktywna specyfikacja endpointow i DTO jest generowana przez OpenAPI 3 (Springdoc 3.2.1):
 \begin{itemize}
   \item Swagger UI (przycisk \texttt{Authorize} dla JWT): \texttt{http://localhost:8080/swagger-ui/index.html}
   \item Dokument OpenAPI 3 JSON: \texttt{http://localhost:8080/v3/api-docs}
@@ -101,9 +139,9 @@ Pelna, interaktywna specyfikacja wszystkich endpointow i modeli DTO jest generow
 
 \section{Jakosc kodu, testy i Doxygen}
 \begin{itemize}
-  \item \textbf{Checkstyle:} konfiguracja \texttt{api/config/checkstyle/checkstyle.xml} wymusza 0 bledow i 0 ostrzezen w \texttt{checkstyleMain} i \texttt{checkstyleTest}.
-  \item \textbf{Testy:} testy jednostkowe (JUnit 5 + Mockito) oraz integracyjne (\texttt{@SpringBootTest} + MockMvc + Testcontainers \texttt{postgres:15-alpine}) uruchamiane poleceniem \texttt{cd api \&\& ./gradlew clean build -{}-no-daemon}.
-  \item \textbf{Doxygen:} generowanie dokumentacji kodu Java z rygorystycznym trybem \texttt{WARN\_AS\_ERROR = YES}:
+  \item \textbf{Checkstyle:} \texttt{api/config/checkstyle/checkstyle.xml} wymusza 0 bledow i 0 ostrzezen w \texttt{checkstyleMain} i \texttt{checkstyleTest}.
+  \item \textbf{Testy:} testy jednostkowe (JUnit 5 + Mockito) oraz integracyjne (\texttt{@SpringBootTest} + MockMvc + Testcontainers \texttt{postgres:15-alpine}) uruchamiane przez \texttt{cd api \&\& ./gradlew clean build -{}-no-daemon}.
+  \item \textbf{Doxygen:} dokumentacja kodu Java w trybie \texttt{WARN\_AS\_ERROR = YES}:
 \end{itemize}
 \begin{lstlisting}[language=bash]
 cd docs/tech && mkdir -p build && doxygen Doxyfile

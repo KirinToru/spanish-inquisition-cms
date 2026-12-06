@@ -1,0 +1,38 @@
+flowchart LR
+    subgraph Client["1. Desktop Client (app/)"]
+        HC["HolyC GTK-3 Client<br/>app/basic_window.hc"]
+    end
+
+    subgraph Backend["2. Backend API (api/ - Java 17, Spring Boot 4.1.1)"]
+        direction TB
+        AUTH["sic-auth<br/>SecurityConfig RBAC, BearerTokenFilter,<br/>AuthController, AuthService, AccessTokens"]
+        CORE["sic-core<br/>heretic, interrogation,<br/>inventory, statistics, ping"]
+        APP["sic-app<br/>ApiApplication, OpenApiConfig,<br/>DevDataSeeder, Flyway V1+V2"]
+        COMMON["sic-common<br/>AuthenticatedAccount, ApiError,<br/>GlobalExceptionHandler"]
+
+        APP --> AUTH
+        APP --> CORE
+        AUTH --> COMMON
+        CORE --> COMMON
+    end
+
+    subgraph Data["3. Data & OpenAPI (Docker Compose)"]
+        direction TB
+        PG[("PostgreSQL 15 Alpine<br/>11 tables, Flyway V1+V2<br/>ddl-auto=validate")]
+        SWAGGER["Swagger UI / OpenAPI 3<br/>/swagger-ui/index.html<br/>/v3/api-docs"]
+    end
+
+    subgraph DevOps["4. CI/CD (.github/workflows/)"]
+        direction TB
+        CI["backend.yml<br/>Gradle, Checkstyle, Testcontainers, Doxygen"]
+        CD["cd.yml<br/>GHCR Docker Image + GitHub Release"]
+        JIRA["jira-sync.yml<br/>PR Key Check + Jira REST API v3"]
+    end
+
+    HC -->|"Raw TCP HTTP/1.1<br/>JSON + Bearer JWT"| AUTH
+    AUTH -->|"Authorized"| CORE
+    AUTH -->|"JPA / JDBC"| PG
+    CORE -->|"JPA / JDBC"| PG
+    APP -.->|"Exposes"| SWAGGER
+    CI -.->|"Verifies"| APP
+    CD -.->|"Releases"| APP

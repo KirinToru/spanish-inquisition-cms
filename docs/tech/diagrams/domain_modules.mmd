@@ -1,0 +1,104 @@
+classDiagram
+    direction TB
+
+    namespace sic_auth {
+        class User {
+            +Long id
+            +String username
+            +String email
+            +Role role
+            +boolean enabled
+            +boolean accountNonLocked
+            +Instant createdAt
+        }
+        class RefreshToken {
+            +Long id
+            +String tokenHash
+            +Instant expiresAt
+            +boolean revoked
+            +String deviceInfo
+            +Instant createdAt
+        }
+    }
+
+    namespace sic_core_heretic {
+        class Heretic {
+            +Long id
+            +String firstName
+            +String lastName
+            +Integer age
+            +boolean baptized
+            +HereticStatus status
+            +String verdict
+            +LocalDate registrationDate
+        }
+        class Sin {
+            +Long id
+            +String heresyType
+            +SeverityLevel severityLevel
+            +String description
+        }
+        class HereticSin {
+            +Long id
+            +LocalDate dateConfessed
+            +String reportedBy
+        }
+    }
+
+    namespace sic_core_interrogation {
+        class Inquisitor {
+            +Long id
+            +Long userId
+            +String fullName
+            +String rank
+            +String title
+        }
+        class Interrogation {
+            +Long id
+            +Integer sessionNumber
+            +Instant startTime
+            +Instant endTime
+            +String methods
+            +boolean confessionObtained
+            +String verdict
+        }
+        class InterrogationRecord {
+            +Long id
+            +Long scribeUserId
+            +String transcript
+        }
+    }
+
+    namespace sic_core_inventory {
+        class InterrogationRoom {
+            +Long id
+            +String roomNumber
+            +Integer dungeonLevel
+            +Integer capacity
+            +RoomStatus status
+        }
+        class InventoryItem {
+            +Long id
+            +String itemName
+            +String category
+            +ItemCondition condition
+            +Integer quantity
+        }
+        class RoomInventory {
+            +Long id
+            +Integer quantityAssigned
+            +LocalDate lastInspected
+        }
+    }
+
+    User "1" --> "0..*" RefreshToken : owns
+    Heretic "1" --> "0..*" HereticSin : accused of
+    Sin "1" --> "0..*" HereticSin : classifies
+    Heretic "1" --> "0..*" Interrogation : subject
+    Inquisitor "1" --> "0..*" Interrogation : presides
+    InterrogationRoom "1" --> "0..*" Interrogation : hosts
+    Interrogation "1" --> "0..*" InterrogationRecord : transcripts
+    InterrogationRoom "1" --> "0..*" RoomInventory : equipped with
+    InventoryItem "1" --> "0..*" RoomInventory : assigned in
+    Inquisitor ..> User : userId (loose ref)
+    InterrogationRecord ..> User : scribeUserId (loose ref)

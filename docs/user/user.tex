@@ -11,13 +11,14 @@
   \usepackage[polish]{babel}
 \fi
 
-\usepackage[margin=1.75cm]{geometry}
+\usepackage[margin=1.6cm]{geometry}
 \usepackage{booktabs}
 \usepackage{graphicx}
+\usepackage{float}
 \usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
 
-\setlength{\parskip}{3pt}
+\setlength{\parskip}{2.5pt}
 \setlength{\parindent}{0pt}
 \emergencystretch=1.5em
 
@@ -40,7 +41,7 @@
 \subsection*{1. Logowanie i sesja}
 \begin{enumerate}
   \item Uruchom klienta lub Swagger UI: \url{http://localhost:8080/swagger-ui/index.html}.
-  \item Zaloguj sie loginem i haslem (\texttt{POST /api/v1/auth/login}), aby otrzymac \texttt{accessToken} (15 min) oraz \texttt{refreshToken} (7 dni).
+  \item Zaloguj sie loginem i haslem (\texttt{POST /api/v1/auth/login}), aby otrzymac \texttt{accessToken} (15 min) oraz \texttt{refreshToken} (7 dni). W domyslnym stosie dev Docker Compose dostepne jest konto \texttt{admin} / \texttt{AdminPass1234!}.
   \item Po wygasnieciu tokenu odswiez sesje przez \texttt{POST /api/v1/auth/refresh} (stary token zostaje automatycznie uniewazniony).
   \item Zakoncz prace wylogowaniem (\texttt{POST /api/v1/auth/logout}), co natychmiast uniewaznia aktywna sesje na serwerze.
 \end{enumerate}
@@ -80,10 +81,10 @@ Otworz raport podsumowujacy (\texttt{GET /api/v1/statistics/verdicts}), aby zoba
 Natywny interfejs graficzny (GTK-3) znajduje sie w pliku \texttt{app/basic\_window.hc} i udostepnia zakladki: \textit{Glowna Sala}, \textit{Rejestr Grzechow}, \textit{Zarzadzanie Przesluchaniami} oraz \textit{Inwentarz Sali}. Zrzuty podgladowe GUI znajduja sie w katalogu \texttt{screenshots/}.
 
 \IfFileExists{../../screenshots/2.png}{%
-\begin{figure}[h]
+\begin{figure}[H]
   \centering
-  \includegraphics[width=0.68\textwidth]{../../screenshots/2.png}
-  \caption{Podglad interfejsu klienta HolyC (zakladka rejestracji i nawigacji).}
+  \includegraphics[width=0.60\textwidth]{../../screenshots/2.png}
+  \caption{Podglad interfejsu klienta HolyC - zakladka Rejestr Grzechow (formularz rejestracji heretyka: imie, nazwisko, wiek, rodzaj herezji i przycisk Zglos na stos).}
 \end{figure}
 }{%
 \textit{Podglad interfejsu znajduje sie w katalogu repozytorium \texttt{screenshots/}.}
