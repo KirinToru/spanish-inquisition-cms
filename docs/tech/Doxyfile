@@ -25,14 +25,14 @@ WARN_NO_PARAMDOC       = NO
 WARN_AS_ERROR          = YES
 
 # Input Source Configuration
-INPUT                  = README.md \
-                         API.md \
+INPUT                  = ../../README.md \
+                         ../../CONTRIBUTING.md \
                          ../../api/BD.md \
                          ../../api/sic-app/src/main/java \
                          ../../api/sic-auth/src/main/java \
                          ../../api/sic-core/src/main/java \
                          ../../api/sic-common/src/main/java
-USE_MDFILE_AS_MAINPAGE = README.md
+USE_MDFILE_AS_MAINPAGE = ../../README.md
 INPUT_ENCODING         = UTF-8
 FILE_PATTERNS          = *.java \
                          *.md

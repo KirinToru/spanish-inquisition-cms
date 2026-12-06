@@ -1,5 +1,7 @@
 package com.sic.core.heretic;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,6 +20,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/v1/sins")
+@Tag(name = "Sins", description = "Heresy types and sins catalog")
 public class SinController {
 
     private final SinService sinService;
@@ -38,6 +41,7 @@ public class SinController {
      * @brief Handle GET /api/v1/sins.
      * @return List of SinResponse DTOs.
      */
+    @Operation(summary = "List all cataloged heresy types")
     @GetMapping
     public List<SinResponse> getAllSins() {
         return sinService.findAll();
@@ -50,6 +54,7 @@ public class SinController {
      * @param request Validated sin creation payload.
      * @return Created SinResponse DTO.
      */
+    @Operation(summary = "Create a cataloged heresy type")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public SinResponse createSin(@Valid @RequestBody SinCreateRequest request) {

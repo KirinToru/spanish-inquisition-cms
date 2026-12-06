@@ -1,5 +1,7 @@
 package com.sic.core.inventory;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -21,6 +23,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/v1/rooms")
+@Tag(name = "Rooms", description = "Interrogation chambers and per-room equipment assignments")
 public class RoomController {
 
     private final RoomService roomService;
@@ -41,6 +44,7 @@ public class RoomController {
      * @brief Handle GET /api/v1/rooms.
      * @return List of RoomResponse DTOs.
      */
+    @Operation(summary = "List all interrogation rooms")
     @GetMapping
     public List<RoomResponse> getAllRooms() {
         return roomService.findAllRooms();
@@ -53,6 +57,7 @@ public class RoomController {
      * @param id Room ID.
      * @return RoomResponse DTO.
      */
+    @Operation(summary = "Get interrogation room by ID")
     @GetMapping("/{id}")
     public RoomResponse getRoomById(@PathVariable Long id) {
         return roomService.findRoomById(id);
@@ -65,6 +70,7 @@ public class RoomController {
      * @param request Validated room payload.
      * @return Created RoomResponse DTO.
      */
+    @Operation(summary = "Create an interrogation room")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public RoomResponse createRoom(@Valid @RequestBody RoomRequest request) {
@@ -79,6 +85,7 @@ public class RoomController {
      * @param request Validated room payload.
      * @return Updated RoomResponse DTO.
      */
+    @Operation(summary = "Update an interrogation room")
     @PutMapping("/{id}")
     public RoomResponse updateRoom(@PathVariable Long id, @Valid @RequestBody RoomRequest request) {
         return roomService.updateRoom(id, request);
@@ -90,6 +97,7 @@ public class RoomController {
      * @brief Handle DELETE /api/v1/rooms/{id}.
      * @param id Room ID.
      */
+    @Operation(summary = "Delete an interrogation room (ADMIN only)")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteRoom(@PathVariable Long id) {
@@ -103,6 +111,7 @@ public class RoomController {
      * @param roomId Target room ID.
      * @return List of RoomInventoryResponse DTOs.
      */
+    @Operation(summary = "List inventory items assigned to a room")
     @GetMapping("/{roomId}/inventory")
     public List<RoomInventoryResponse> getRoomInventory(@PathVariable Long roomId) {
         return roomService.findRoomInventory(roomId);
@@ -116,6 +125,7 @@ public class RoomController {
      * @param request Validated assignment payload.
      * @return Created RoomInventoryResponse DTO.
      */
+    @Operation(summary = "Assign an inventory item to a room")
     @PostMapping("/{roomId}/inventory")
     @ResponseStatus(HttpStatus.CREATED)
     public RoomInventoryResponse assignItem(
@@ -132,6 +142,7 @@ public class RoomController {
      * @param request Validated update payload.
      * @return Updated RoomInventoryResponse DTO.
      */
+    @Operation(summary = "Update a room inventory assignment")
     @PutMapping("/{roomId}/inventory/{itemId}")
     public RoomInventoryResponse updateAssignment(
             @PathVariable Long roomId,
@@ -147,6 +158,7 @@ public class RoomController {
      * @param roomId Target room ID.
      * @param itemId Target item ID.
      */
+    @Operation(summary = "Remove an inventory assignment from a room (ADMIN only)")
     @DeleteMapping("/{roomId}/inventory/{itemId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeAssignment(@PathVariable Long roomId, @PathVariable Long itemId) {

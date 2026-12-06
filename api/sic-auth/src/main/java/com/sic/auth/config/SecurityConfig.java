@@ -118,7 +118,12 @@ public class SecurityConfig {
                                 "Access denied", request)))
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/ping", "/v0/ping").permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/ping",
+                                "/v0/ping",
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/ping", "/v0/ping").permitAll()
                         .requestMatchers(HttpMethod.POST,
                                 AuthController.PATH + "/login",

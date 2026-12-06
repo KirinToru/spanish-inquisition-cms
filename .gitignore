@@ -47,3 +47,14 @@ swagger-ui/
 .openapi-generator/
 openapi/
 dist/
+
+# LaTeX Auxiliary & Temporary Files (keep docs/**/*.tex and docs/**/*.pdf tracked)
+*.aux
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.nav
+*.snm
+*.vrb
